@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Nafas",
+    "slug": "nafas",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.abialp.nafas",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#102A43"
+      }
+    },
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "enableFTS": false
+        }
+      ]
+    ]
+  }
+}
