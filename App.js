@@ -12,8 +12,13 @@ I18nManager.forceRTL(true);
 const dbPromise = SQLite.openDatabaseAsync('nafas.db');
 const CATEGORIES = ['خوراک', 'حمل‌ونقل', 'خانه و قبض', 'خرید', 'سلامت', 'آموزش', 'تفریح', 'سایر'];
 const money = (n) => new Intl.NumberFormat('fa-IR').format(Math.round(Number(n) || 0)) + ' تومان';
-const monthKey = () => new Date().toISOString().slice(0, 7);
-const today = () => new Date().toISOString().slice(0, 10);
+const localDate = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+const monthKey = () => localDate().slice(0, 7);
+const today = localDate;
+const parseAmount = (value) => Number(String(value).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9.]/g, ''));
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -69,12 +74,12 @@ export default function App() {
   const income = monthTransactions.filter(x => x.kind === 'income').reduce((s, x) => s + x.amount, 0);
   const expenses = monthTransactions.filter(x => x.kind === 'expense').reduce((s, x) => s + x.amount, 0);
   const remaining = income - expenses;
-  const budgetNumber = Number(budget) || 0;
+  const budgetNumber = parseAmount(budget) || 0;
   const budgetPercent = budgetNumber > 0 ? Math.min(100, expenses / budgetNumber * 100) : 0;
   const monthlySubs = subscriptions.reduce((s, x) => s + (x.cycle === 'سالانه' ? x.amount / 12 : x.amount), 0);
 
   const saveTransaction = async () => {
-    const value = Number(amount.replace(/[^0-9.]/g, ''));
+    const value = parseAmount(amount);
     if (!value || value <= 0) return Alert.alert('مبلغ نامعتبر', 'یک مبلغ معتبر وارد کنید.');
     const db = await dbPromise;
     await db.runAsync(
@@ -85,7 +90,7 @@ export default function App() {
   };
 
   const saveSubscription = async () => {
-    const value = Number(subAmount.replace(/[^0-9.]/g, ''));
+    const value = parseAmount(subAmount);
     if (!subName.trim() || !value || value <= 0) return Alert.alert('اطلاعات ناقص', 'نام و مبلغ اشتراک را وارد کنید.');
     const db = await dbPromise;
     await db.runAsync('INSERT INTO subscriptions (name, amount, cycle, created_at) VALUES (?, ?, ?, ?)', subName.trim(), value, subCycle, today());
@@ -93,7 +98,7 @@ export default function App() {
   };
 
   const saveBudget = async () => {
-    const value = Number(budget.replace(/[^0-9.]/g, ''));
+    const value = parseAmount(budget);
     if (!value || value < 0) return Alert.alert('مبلغ نامعتبر', 'بودجه ماهانه را درست وارد کنید.');
     const db = await dbPromise;
     await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', 'monthly_budget', String(value));
